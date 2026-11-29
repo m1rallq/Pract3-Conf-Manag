@@ -1,7 +1,4 @@
-"""Ассемблер учебной виртуальной машины (УВМ), вариант 14. Этап 1.
-
-Этап 1 переводит текст программы в промежуточное представление
-(список команд с полями A, B, C, D). Двоичный файл появится на этапе 2.
+"""Ассемблер учебной виртуальной машины (УВМ), вариант 14.
 
 Пример запуска::
 
@@ -12,6 +9,7 @@ import argparse
 import sys
 
 from assembler import AsmError, parse_program
+from encoder import encode, encode_program, format_bytes
 
 EXIT_ERROR = 1
 
@@ -25,11 +23,10 @@ def build_arg_parser():
     parser.add_argument("-i", "--input", required=True, metavar="ФАЙЛ",
                         help="исходный файл с текстом программы")
     parser.add_argument("-o", "--output", required=True, metavar="ФАЙЛ",
-                        help="двоичный файл-результат "
-                             "(записывается начиная с этапа 2)")
+                        help="двоичный файл-результат")
     parser.add_argument("-t", "--test", action="store_true",
-                        help="режим тестирования: вывести промежуточное "
-                             "представление (поля и значения)")
+                        help="режим тестирования: вывести машинный код "
+                             "каждой команды")
     return parser
 
 
@@ -39,17 +36,24 @@ def read_source(path):
         return file.read()
 
 
+def write_binary(path, data):
+    """Записывает машинный код в двоичный файл."""
+    with open(path, "wb") as file:
+        file.write(data)
+
+
 def print_test_output(program):
-    """Режим тестирования: поля каждой команды, как в спецификации."""
+    """Режим тестирования: байты каждой команды, как в спецификации."""
     for instruction in program:
-        print(f"{instruction.name}: {instruction.format_fields()}")
+        print(format_bytes(encode(instruction)))
 
 
 def main(argv=None):
-    """Переводит программу в промежуточное представление."""
+    """Ассемблирует программу и записывает двоичный файл."""
     args = build_arg_parser().parse_args(argv)
     try:
         program = parse_program(read_source(args.input))
+        write_binary(args.output, encode_program(program))
     except AsmError as error:
         print(f"ошибка: {args.input}: {error}", file=sys.stderr)
         return EXIT_ERROR
@@ -58,7 +62,7 @@ def main(argv=None):
         return EXIT_ERROR
     if args.test:
         print_test_output(program)
-    print(f"Разобрано команд: {len(program)}")
+    print(f"Ассемблировано команд: {len(program)}")
     return 0
 
 
