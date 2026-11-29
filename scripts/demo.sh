@@ -1,5 +1,5 @@
 #!/bin/bash
-# Демонстрация этапа 1: промежуточное представление и ошибки.
+# Демонстрация этапа 2: тесты спецификации, пример программы, ошибки.
 cd "$(dirname "$0")/.." || exit 1
 
 echo "=================================================================="
@@ -9,13 +9,17 @@ cat examples/spec_tests.asm
 echo
 echo "\$ ./run.sh -i examples/spec_tests.asm -o spec.bin -t"
 bash run.sh -i examples/spec_tests.asm -o spec.bin -t
+echo
+echo "\$ od -An -tx1 spec.bin      # содержимое двоичного файла"
+od -An -tx1 spec.bin
 
 echo
 echo "=================================================================="
 echo "  examples/program.asm — пример программы"
 echo "=================================================================="
-echo "\$ ./run.sh -i examples/program.asm -o program.bin -t"
-bash run.sh -i examples/program.asm -o program.bin -t
+echo "\$ ./run.sh -i examples/program.asm -o program.bin"
+bash run.sh -i examples/program.asm -o program.bin
+echo "размер program.bin: $(wc -c < program.bin) байт"
 
 echo
 echo "=================================================================="
@@ -29,3 +33,4 @@ for file in examples/errors/*.asm; do
     bash run.sh -i "$file" -o err.bin
     echo "(код выхода: $?)"
 done
+rm -f spec.bin program.bin err.bin
