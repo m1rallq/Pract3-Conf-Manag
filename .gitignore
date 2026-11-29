@@ -1,0 +1,34 @@
+# Служебные файлы Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Артефакты сборки
+build/
+dist/
+*.egg-info/
+
+# Настройки редакторов
+.vscode/
+.idea/
+*.swp
+
+# Файлы ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Архивы и бинарные файлы
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+*.exe
+*.dll
+
+# Результаты запусков
+*.bin
+*.log
