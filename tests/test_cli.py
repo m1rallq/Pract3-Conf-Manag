@@ -1,8 +1,9 @@
-"""Тесты командной строки ассемблера (этап 1)."""
+"""Тесты командной строки ассемблера."""
 
 import contextlib
 import io
 import os
+import tempfile
 import unittest
 
 from main import main
@@ -10,12 +11,6 @@ from main import main
 HERE = os.path.dirname(__file__)
 EXAMPLES = os.path.join(HERE, "..", "examples")
 SPEC = os.path.join(EXAMPLES, "spec_tests.asm")
-SPEC_OUTPUT = [
-    "load_const: A=1, B=37, C=920",
-    "read_mem: A=3, B=95, C=13, D=44",
-    "write_mem: A=20, B=61, C=70",
-    "not_equal: A=21, B=80, C=45, D=855",
-]
 
 
 def run_main(argv):
@@ -27,42 +22,57 @@ def run_main(argv):
 
 
 class CliTest(unittest.TestCase):
-    """Режим тестирования, подсчёт команд, ошибки."""
+    """Работа с файлами, режим тестирования, ошибки."""
 
-    def test_test_mode_matches_spec(self):
-        """Вывод -t совпадает с полями из спецификации."""
-        code, out, _err = run_main(["-i", SPEC, "-o", "x.bin", "-t"])
+    def temp_path(self, suffix):
+        """Путь к временному файлу, удаляемому после теста."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        return os.path.join(folder.name, f"file{suffix}")
+
+    def test_writes_binary_and_count(self):
+        """Записывается двоичный файл, печатается число команд."""
+        output = self.temp_path(".bin")
+        code, out, _err = run_main(["-i", SPEC, "-o", output])
         self.assertEqual(code, 0)
-        self.assertEqual(out.splitlines()[:len(SPEC_OUTPUT)], SPEC_OUTPUT)
+        self.assertIn("Ассемблировано команд: 4", out)
+        with open(output, "rb") as file:
+            self.assertEqual(len(file.read()), 20)
 
-    def test_count(self):
-        """Печатается число разобранных команд."""
-        _code, out, _err = run_main(["-i", SPEC, "-o", "x.bin"])
-        self.assertEqual(out.strip(), "Разобрано команд: 4")
+    def test_test_mode_prints_bytes(self):
+        """В режиме тестирования печатаются байты каждой команды."""
+        output = self.temp_path(".bin")
+        _code, out, _err = run_main(["-i", SPEC, "-o", output, "-t"])
+        self.assertIn("0xA1, 0x84, 0x39, 0x00, 0x00", out)
+        self.assertIn("0x15, 0xDA, 0xBA, 0x1A, 0x00", out)
 
-    def test_no_binary_on_stage1(self):
-        """На этапе 1 двоичный файл не создаётся."""
-        run_main(["-i", SPEC, "-o", "stage1_never.bin"])
-        self.assertFalse(os.path.exists("stage1_never.bin"))
+    def test_no_bytes_without_test_mode(self):
+        """Без -t байты не печатаются."""
+        output = self.temp_path(".bin")
+        _code, out, _err = run_main(["-i", SPEC, "-o", output])
+        self.assertNotIn("0xA1", out)
 
     def test_error_examples(self):
         """Файлы с ошибками: код 1, сообщение с номером строки."""
         folder = os.path.join(EXAMPLES, "errors")
         for name in sorted(os.listdir(folder)):
             with self.subTest(file=name):
+                output = self.temp_path(".bin")
                 code, _out, err = run_main(
-                    ["-i", os.path.join(folder, name), "-o", "x.bin"])
+                    ["-i", os.path.join(folder, name), "-o", output])
                 self.assertEqual(code, 1)
                 self.assertIn("строка", err)
+                self.assertFalse(os.path.exists(output))
 
     def test_missing_input(self):
         """Нет входного файла — ошибка."""
-        code, _out, err = run_main(["-i", "no.asm", "-o", "x.bin"])
+        code, _out, err = run_main(["-i", "no.asm", "-o",
+                                    self.temp_path(".bin")])
         self.assertEqual(code, 1)
         self.assertIn("ошибка", err)
 
     def test_missing_arguments(self):
-        """Без -o — ошибка argparse."""
+        """Без -i и -o — ошибка argparse."""
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 main(["-i", SPEC])
