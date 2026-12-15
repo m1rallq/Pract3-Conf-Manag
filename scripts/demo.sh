@@ -1,5 +1,9 @@
 #!/bin/bash
+<<<<<<< Updated upstream
 # Демонстрация этапа 2: тесты спецификации, пример программы, ошибки.
+=======
+# Демонстрация ассемблирования и выполнения.
+>>>>>>> Stashed changes
 cd "$(dirname "$0")/.." || exit 1
 
 echo "=================================================================="
@@ -33,4 +37,14 @@ for file in examples/errors/*.asm; do
     bash run.sh -i "$file" -o err.bin
     echo "(код выхода: $?)"
 done
+<<<<<<< Updated upstream
 rm -f spec.bin program.bin err.bin
+=======
+
+echo
+echo '=== Копирование массива и дамп памяти ==='
+bash run.sh -i examples/copy_array.asm -o copy_array.bin || exit 1
+bash run.sh interpret -i copy_array.bin -o copy_array.csv -r 100 202 || exit 1
+sed -n '1,4p' copy_array.csv
+tail -n 3 copy_array.csv
+>>>>>>> Stashed changes

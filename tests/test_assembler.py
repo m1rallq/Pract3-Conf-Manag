@@ -101,7 +101,7 @@ class ErrorTest(unittest.TestCase):
         self.check("r1 = mem[r2 + 128]", "смещение")
 
     def test_address_too_big(self):
-        """Адрес памяти в "!=" больше 17 бит."""
+        """Адрес памяти в операции != больше 17 бит."""
         self.check("r1 = mem[131072] != r2", "0..131071")
 
     def test_write_to_constant_address(self):
